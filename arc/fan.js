@@ -1,0 +1,2 @@
+// 부채꼴 첫 글자를 누르면 그 글자 이름들로 간다. 찾던 중이면 먼저 모두 펼친다.
+document.querySelector('[data-fan]').addEventListener('click', (e) => { const a = e.target.closest('[data-c]'); if (!a) return; e.preventDefault(); const all = document.querySelector('[data-all]'); if (!all.hidden) all.click(); const s = [...document.querySelectorAll('.cho')].find((n) => n.querySelector('h2').textContent === a.dataset.c); if (!s) return; s.tabIndex = -1; s.scrollIntoView({ block: 'start' }); s.focus({ preventScroll: true }); });

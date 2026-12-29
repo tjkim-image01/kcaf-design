@@ -14,7 +14,7 @@ addEventListener('keydown', (e) => { if ($('[data-box]').open || !['ArrowLeft', 
 // 옆으로 끌어도 돈다.
 let from = null, moved = 0; wheel.parentNode.addEventListener('pointerdown', (e) => { if (e.button || e.target.closest('.arc__foot')) return; from = { x: e.clientX, y: scrollY }; moved = 0; });
 addEventListener('pointermove', (e) => { if (!from) return; const dx = e.clientX - from.x; moved = Math.max(moved, Math.abs(dx)); if (moved > 6) { wheel.classList.add('drag'); scrollTo({ top: Math.max(arc.offsetTop, Math.min(arc.offsetTop + span(), from.y - (dx / 260) * (span() / (N - 1)))), behavior: 'instant' }); } });
-const drop = () => { if (from && moved > 6) go(Math.round(goal())); from = null; wheel.classList.remove('drag'); }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+const drop = () => { if (from && moved > 6) go(Math.round(goal())); from = null; wheel.classList.remove('drag'); setTimeout(() => { moved = 0; }, 60); }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 // 크게 보기
 const box = $('[data-box]'); let back; const open = (n, by) => { const w = D.all[n], im = new Image(); back = by; $('[data-pic]').replaceChildren(im); im.src = `../img/${n}.webp`; im.alt = w.t; $('h3', box).textContent = w.t; $('[data-bm]').textContent = w.m; $('[data-bs]').textContent = w.s; box.showModal(); };
 cards.forEach((c, i) => c.addEventListener('click', () => { if (moved > 6) return; i === at ? open(c.dataset.n, c) : go(i); })); $$('.grid button').forEach((b) => b.addEventListener('click', () => open(b.dataset.n, b)));

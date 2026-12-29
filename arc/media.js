@@ -1,0 +1,6 @@
+/* 기사와 영상에서 찾기 */
+const $ = (s) => document.querySelector(s), q = $('[data-q]'), sum = $('[data-sum]'), all = $('[data-all]'), flat = (s) => s.toLowerCase().normalize('NFC').replace(/\s+/g, '');
+const items = [...document.querySelectorAll('[data-item]')].map((n) => [n, flat(`${n.textContent} ${n.dataset.more || ''}`)]), boxes = [...document.querySelectorAll('[data-year]'), ...document.querySelectorAll('[data-part]')];
+const draw = () => { const need = q.value.split(/\s+/).map(flat).filter(Boolean); let k = 0; for (const [n, t] of items) { const ok = need.every((w) => t.includes(w)); n.hidden = !ok; k += ok; } boxes.forEach((b) => { b.hidden = !b.querySelector('[data-item]:not([hidden])'); });
+  sum.textContent = !k ? '맞는 자료가 없습니다. 다른 말로 찾아보세요.' : need.length ? `${items.length}건 가운데 ${k}건` : `모두 ${items.length}건`; all.hidden = !need.length; history.replaceState(null, '', q.value.trim() ? `?q=${encodeURIComponent(q.value.trim())}` : location.pathname); };
+q.value = new URLSearchParams(location.search).get('q') || ''; draw(); $('[data-find]').hidden = false; $('[data-find]').onsubmit = (e) => e.preventDefault(); let soon; q.oninput = () => { clearTimeout(soon); soon = setTimeout(draw, 120); }; all.onclick = () => { q.value = ''; draw(); q.focus(); };

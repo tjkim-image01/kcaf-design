@@ -1,0 +1,20 @@
+/* 전시 색인: 서버에 올린 자료가 있으면 그것을, 없으면 페이지에 담긴 자료를 쓴다. */
+import { WHO, call, el } from './api.js';
+const $ = (s) => document.querySelector(s), q = $('[data-q]'), ys = $('[data-y]'), ks = $('[data-k]'), out = $('[data-shows]'), sum = $('[data-sum]'), form = $('[data-find]'), all = $('[data-all]');
+const has = new Set(JSON.parse($('#editions').textContent)), dark = new Set([2020, 2025]); let rows = JSON.parse($('#shows-data').textContent), kind = '';
+const flat = (s) => s.toLowerCase().normalize('NFC').replace(/\s+/g, ''), when = (p) => { const [m = 0, d = 0] = (p.match(/\d+/g) || []).map(Number); return m * 100 + d; };
+const want = new URLSearchParams(location.search);
+const ready = () => { rows.forEach((s) => { s.find = [s.year, s.period, s.kind, s.title, s.place, s.people].map((x) => flat(String(x || ''))); }); rows.sort((a, b) => b.year - a.year || when(b.period) - when(a.period));
+  const y = ys.value || want.get('y') || ''; ys.replaceChildren(el('option', { value: '' }, '모든 해'), ...[...new Set(rows.map((s) => s.year))].map((x) => el('option', { value: String(x) }, `${x}년`))); ys.value = y; if (ys.selectedIndex < 0) ys.value = '';
+  const n = {}; rows.forEach((s) => { n[s.kind] = (n[s.kind] || 0) + 1; }); if (kind && !n[kind]) kind = '';
+  ks.replaceChildren(...['', ...Object.keys(n).sort((a, b) => (b === '정기전') - (a === '정기전') || n[b] - n[a])].map((k) => el('button', { type: 'button', 'aria-pressed': String(k === kind), onclick: (e) => { kind = k; ks.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); draw(); } }, k || '전체'))); };
+const crew = (s, need) => { const names = (s.people || '').split(/,\s*/).filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko')); if (!names.length) return null; const hit = need.length ? names.filter((x) => need.some((w) => flat(x).includes(w))) : [];
+  return el('details', { className: 'ix__who' }, el('summary', {}, hit.length ? `${hit.slice(0, 5).join(', ')}${names.length > hit.length || hit.length > 5 ? ` 외 ${names.length - Math.min(hit.length, 5)}명` : ''} 참여` : `참여 작가 ${names.length}명`), names.join(', ')); };
+const row = (s, need) => { const main = s.kind === '정기전'; return el('li', { className: `ix__row${main ? ' ix__row--main' : ''}` }, el('div', {}, el('h3', {}, main && has.has(s.year) ? el('a', { href: `kcaf-${s.year}.html` }, s.title) : s.title), el('p', {}, s.place), crew(s, need)), el('p', {}, s.period), el('p', {}, s.kind)); };
+const draw = () => { const need = q.value.split(/\s+/).map(flat).filter(Boolean), y = Number(ys.value), hit = rows.filter((s) => (!y || s.year === y) && (!kind || s.kind === kind) && need.every((w) => s.find.some((f) => f.includes(w)))), by = new Map(); hit.forEach((s) => by.set(s.year, [...(by.get(s.year) || []), s]));
+  out.replaceChildren(...[...by].map(([y, list]) => { const n = el('section', { className: 'ix' }, el('h2', {}, String(y)), el('ul', {}, ...list.map((s) => row(s, need)))); if (has.has(y)) { n.style.setProperty('--c', `var(--y${y})`); n.style.setProperty('--on', `var(--color-${dark.has(y) ? 'white' : 'ink'})`); } return n; }));
+  const on = need.length || y || kind; sum.textContent = !hit.length ? '맞는 전시가 없습니다. 다른 말로 찾아보세요.' : on ? `${rows.length}건 가운데 ${hit.length}건` : `전시와 세미나 ${rows.length}건`; all.hidden = !on;
+  const p = new URLSearchParams(); if (q.value.trim()) p.set('q', q.value.trim()); if (y) p.set('y', y); if (kind) p.set('k', kind); history.replaceState(null, '', p.size ? `?${p}` : location.pathname); };
+q.value = want.get('q') || ''; kind = want.get('k') || '';
+ready(); draw(); form.hidden = false; form.onsubmit = (e) => e.preventDefault(); let soon; q.oninput = () => { clearTimeout(soon); soon = setTimeout(draw, 120); }; ys.onchange = draw; all.onclick = () => { q.value = ys.value = kind = ''; ks.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(!i))); draw(); q.focus(); };
+call(`/shows?by=${encodeURIComponent(WHO)}`).then((d) => { if (d.shows.length) { rows = d.shows; want.set('y', ys.value); ready(); draw(); } }).catch(() => {});
